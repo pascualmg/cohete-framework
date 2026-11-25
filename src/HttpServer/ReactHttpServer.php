@@ -5,7 +5,6 @@ namespace Cohete\HttpServer;
 use FriendsOfReact\Http\Middleware\Psr15Adapter\PSR15Middleware;
 use Middlewares\ClientIp;
 use Psr\Http\Message\ServerRequestInterface;
-use React\EventLoop\Loop;
 use React\EventLoop\LoopInterface;
 use React\Http\HttpServer;
 use React\Http\Message\Response;
@@ -15,10 +14,19 @@ use React\Socket\SocketServer;
 
 class ReactHttpServer
 {
+    private const MIME_TYPES = [
+        'js' => 'application/javascript', 'css' => 'text/css',
+        'png' => 'image/png', 'jpg' => 'image/jpeg', 'gif' => 'image/gif',
+        'svg' => 'image/svg+xml', 'ico' => 'image/x-icon',
+        'woff2' => 'font/woff2', 'woff' => 'font/woff', 'ttf' => 'font/ttf',
+        'json' => 'application/json', 'html' => 'text/html',
+    ];
+
     /** @var array<string, array{content: string, mime: string}> */
     private static array $fileCache = [];
 
     /**
+     * @param LoopInterface|null $loop Kept for BC; ReactPHP components use Loop::get() internally.
      * @param array<callable> $middlewares User-provided middlewares (inserted between ClientIP and kernel)
      * @param int $maxBodySize Override del cap de buffer de body (default 64KB de React).
      *                         Si >0, mete StreamingRequestMiddleware + RequestBodyBufferMiddleware($maxBodySize)
@@ -34,10 +42,6 @@ class ReactHttpServer
         array $middlewares = [],
         int $maxBodySize = 0,
     ): void {
-        if (null === $loop) {
-            $loop = Loop::get();
-        }
-
         $socket = new SocketServer(
             sprintf("%s:%s", $host, $port),
         );
@@ -58,10 +62,7 @@ class ReactHttpServer
             $stack[] = self::createStaticFileMiddleware($staticRoot);
         }
 
-        // User-provided middlewares
-        foreach ($middlewares as $mw) {
-            $stack[] = $mw;
-        }
+        array_push($stack, ...$middlewares);
 
         // Dumpers only in development
         if ($isDevelopment) {
@@ -83,16 +84,7 @@ class ReactHttpServer
 
     private static function createStaticFileMiddleware(string $staticRoot): callable
     {
-        /** @var array<string, string> $mimeTypes */
-        $mimeTypes = [
-            'js' => 'application/javascript', 'css' => 'text/css',
-            'png' => 'image/png', 'jpg' => 'image/jpeg', 'gif' => 'image/gif',
-            'svg' => 'image/svg+xml', 'ico' => 'image/x-icon',
-            'woff2' => 'font/woff2', 'woff' => 'font/woff', 'ttf' => 'font/ttf',
-            'json' => 'application/json', 'html' => 'text/html',
-        ];
-
-        return function (ServerRequestInterface $request, callable $next) use ($staticRoot, $mimeTypes) {
+        return function (ServerRequestInterface $request, callable $next) use ($staticRoot) {
             $path = $request->getUri()->getPath();
             if (preg_match('/\.\w{2,5}$/', $path)) {
                 // Serve from in-memory cache if available
@@ -108,7 +100,7 @@ class ReactHttpServer
                 $rootPath = realpath($staticRoot);
                 if ($filePath !== false && $rootPath !== false && str_starts_with($filePath, $rootPath) && is_file($filePath)) {
                     $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
-                    $mime = $mimeTypes[$ext] ?? 'application/octet-stream';
+                    $mime = self::MIME_TYPES[$ext] ?? 'application/octet-stream';
                     $content = file_get_contents($filePath);
                     if ($content === false) {
                         return $next($request);

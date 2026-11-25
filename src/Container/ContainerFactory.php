@@ -12,6 +12,8 @@ use Psr\Log\LoggerInterface;
 use React\EventLoop\Loop;
 use React\EventLoop\LoopInterface;
 
+use function DI\get;
+
 class ContainerFactory
 {
     /**
@@ -37,49 +39,29 @@ class ContainerFactory
             $builder->writeProxiesToFile(true, $proxyDirectory);
         }
 
-        // Framework defaults (user definitions override these)
-        $frameworkDefaults = [
-            LoopInterface::class => static fn (): LoopInterface => Loop::get(),
-            LoggerInterface::class => function (ContainerInterface $_): LoggerInterface {
-                $logger = new Logger('cohete');
-                $logger->pushHandler(
-                    new StreamHandler('php://stderr')
-                );
-                return $logger;
-            },
-            MessageBus::class => function (ContainerInterface $c): MessageBus {
-                /** @var MessageBus $bus */
-                $bus = $c->get(ReactMessageBus::class);
-                return $bus;
-            },
-            ReactMessageBus::class => function (ContainerInterface $c): ReactMessageBus {
-                /** @var LoopInterface $loop */
-                $loop = $c->get(LoopInterface::class);
-                return new ReactMessageBus($loop);
-            },
-            'EventBus' => function (ContainerInterface $c): ReactMessageBus {
-                /** @var LoopInterface $loop */
-                $loop = $c->get(LoopInterface::class);
-                return new ReactMessageBus($loop);
-            },
-            'CommandBus' => function (ContainerInterface $c): ReactMessageBus {
-                /** @var LoopInterface $loop */
-                $loop = $c->get(LoopInterface::class);
-                return new ReactMessageBus($loop);
-            },
-            'QueryBus' => function (ContainerInterface $c): ReactMessageBus {
-                /** @var LoopInterface $loop */
-                $loop = $c->get(LoopInterface::class);
-                return new ReactMessageBus($loop);
-            },
-        ];
+        $newBus = static function (ContainerInterface $c): ReactMessageBus {
+            /** @var LoopInterface $loop */
+            $loop = $c->get(LoopInterface::class);
+            return new ReactMessageBus($loop);
+        };
 
         // Framework defaults first, then user definitions (user wins)
-        $builder->addDefinitions($frameworkDefaults);
+        $builder->addDefinitions([
+            LoopInterface::class => static fn (): LoopInterface => Loop::get(),
+            LoggerInterface::class => static function (): LoggerInterface {
+                $logger = new Logger('cohete');
+                $logger->pushHandler(new StreamHandler('php://stderr'));
+                return $logger;
+            },
+            MessageBus::class => get(ReactMessageBus::class),
+            ReactMessageBus::class => $newBus,
+            // Named buses: each resolves to its own instance (independent message streams)
+            'EventBus' => $newBus,
+            'CommandBus' => $newBus,
+            'QueryBus' => $newBus,
+        ]);
 
-        if (!empty($definitions)) {
-            $builder->addDefinitions($definitions);
-        }
+        $builder->addDefinitions($definitions);
 
         return $builder->build();
     }

@@ -7,13 +7,11 @@ use React\EventLoop\LoopInterface;
 
 class ReactMessageBus implements MessageBus
 {
-    private EventEmitter $emitter;
-    private LoopInterface $loop;
+    private readonly EventEmitter $emitter;
 
-    public function __construct(LoopInterface $loop)
+    public function __construct(private readonly LoopInterface $loop)
     {
         $this->emitter = new EventEmitter();
-        $this->loop = $loop;
     }
 
     public function publish(Message $message): void

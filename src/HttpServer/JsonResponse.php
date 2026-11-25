@@ -19,26 +19,26 @@ class JsonResponse implements StatusCodeInterface
     {
         return new Response(
             $code,
-            ['Content-type' => 'application/json'],
+            ['Content-Type' => 'application/json'],
             json_encode($payload, JSON_THROW_ON_ERROR)
         );
     }
 
     public static function withPayload(mixed $payload): ResponseInterface
     {
-        return self::create(200, $payload);
+        return self::create(self::STATUS_OK, $payload);
     }
 
     public static function OK(): ResponseInterface
     {
-        return self::create(200, 'OK');
+        return self::create(self::STATUS_OK, 'OK');
     }
 
-    public static function withError(Throwable $e, int $code = self::STATUS_IM_A_TEAPOT): ResponseInterface
+    public static function withError(Throwable $e, int $code = self::STATUS_IM_A_TEAPOT, bool $isDevelopment = false): ResponseInterface
     {
         return self::create(
             $code,
-            ExceptionTo::array($e)
+            ExceptionTo::array($e, $isDevelopment)
         );
     }
 
@@ -46,7 +46,7 @@ class JsonResponse implements StatusCodeInterface
     {
         return self::create(
             self::STATUS_NOT_FOUND,
-            is_null($resource) ? "" : "$resource not found"
+            $resource === null ? '' : "$resource not found"
         );
     }
 

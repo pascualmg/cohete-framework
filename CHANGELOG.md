@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.0] - 2026-11-25
+
+### Security
+- Unhandled exceptions no longer leak internals. `Kernel` answers `500 {"error":"Internal Server Error"}`
+  and logs the exception (if the container has a `LoggerInterface`). Pass `debug: true` to the `Kernel`
+  constructor to get class, message, file, line and trace in the response while developing.
+- `ExceptionTo::array()`, `ExceptionTo::arrayWithShortTrace()` and `JsonResponse::withError()` take an
+  `$isDevelopment` flag, **default `false`**: only name, code and message unless you opt in.
+
+### Added
+- `ReactHttpServer::init()` accepts `maxBodySize` to lift ReactPHP's 64 KB request body cap.
+
+### Changed
+- Uncaught exceptions in handlers now return **500** instead of 418.
+- The default error handler logs to stderr instead of `var_dump`.
+- Codebase modernised: constructor promotion, `readonly` properties, `resolve()`/`reject()` instead of `Deferred`.
+- `php` constraint is now `^8.2`; composer metadata (keywords, homepage, support).
+
+### Upgrading from 0.1
+- If you relied on the trace in error responses, construct the kernel with `new Kernel($container, $routes, debug: true)` in development.
+- If a client expected 418 for unhandled errors, it now gets 500. Handled errors via `JsonResponse::withError($e)` still default to 418.
+
 ## [0.1.0] - 2026-03-12
 
 ### Added

@@ -1,10 +1,10 @@
 {
     "name": "cohete/framework",
-    "description": "Async PHP framework built on ReactPHP and RxPHP",
+    "description": "Async PHP micro-framework on ReactPHP: HTTP server, JSON routing, DI container and message bus",
     "type": "library",
     "license": "MIT",
     "require": {
-        "php": ">=8.2",
+        "php": "^8.2",
         "evenement/evenement": "^3.0",
         "fig/http-message-util": "^1",
         "for/http-middleware-psr15-adapter": "^2.0",
@@ -43,5 +43,20 @@
     "scripts": {
         "test": "vendor/bin/phpunit",
         "analyse": "vendor/bin/phpstan analyse"
+    },
+    "keywords": [
+        "async",
+        "reactphp",
+        "framework",
+        "http-server",
+        "ddd",
+        "event-loop",
+        "non-blocking",
+        "psr-15"
+    ],
+    "homepage": "https://github.com/pascualmg/cohete-framework",
+    "support": {
+        "issues": "https://github.com/pascualmg/cohete-framework/issues",
+        "source": "https://github.com/pascualmg/cohete-framework"
     }
 }

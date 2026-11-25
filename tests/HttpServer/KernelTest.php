@@ -97,8 +97,48 @@ class KernelTest extends TestCase
 
         $response = await($kernel($request));
 
-        $this->assertEquals(418, $response->getStatusCode()); // JsonResponse::withError defaults to 418 I'm a teapot
+        $this->assertEquals(500, $response->getStatusCode());
+        $body = json_decode((string)$response->getBody(), true);
+        $this->assertSame(['error' => 'Internal Server Error'], $body, 'production must not leak exception details');
+    }
+
+    public function testInvokeReturnsExceptionDetailsOnlyInDebug(): void
+    {
+        $handler = function ($request, $params) {
+            throw new \Exception('Handler error');
+        };
+
+        $this->container->method('get')
+            ->with('ErrorHandler')
+            ->willReturn($handler);
+
+        $kernel = new Kernel($this->container, $this->tempRoutesFile, debug: true);
+        $request = new ServerRequest('GET', 'http://localhost/error');
+
+        $response = await($kernel($request));
+
+        $this->assertEquals(500, $response->getStatusCode());
         $body = json_decode((string)$response->getBody(), true);
         $this->assertEquals('Handler error', $body['message']);
+        $this->assertArrayHasKey('trace', $body);
+    }
+
+    public function testUnhandledExceptionIsLoggedWhenContainerHasLogger(): void
+    {
+        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+        $logger->expects($this->once())->method('error');
+
+        $container = $this->createMock(ContainerInterface::class);
+        $container->method('has')->willReturn(true);
+        $container->method('get')->willReturnCallback(
+            fn (string $id) => $id === \Psr\Log\LoggerInterface::class
+                ? $logger
+                : function () { throw new \Exception('boom'); }
+        );
+
+        $kernel = new Kernel($container, $this->tempRoutesFile);
+        $response = await($kernel(new ServerRequest('GET', 'http://localhost/error')));
+
+        $this->assertEquals(500, $response->getStatusCode());
     }
 }

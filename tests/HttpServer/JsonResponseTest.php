@@ -48,6 +48,15 @@ class JsonResponseTest extends TestCase
         $this->assertEquals(RuntimeException::class, $body['name']);
         $this->assertEquals('Test exception', $body['message']);
         $this->assertEquals(123, $body['code']);
+        $this->assertArrayNotHasKey('trace', $body, 'no trace unless isDevelopment');
+        $this->assertArrayNotHasKey('file', $body);
+    }
+
+    public function testWithErrorIncludesTraceOnlyInDevelopment(): void
+    {
+        $body = json_decode((string) JsonResponse::withError(new RuntimeException('x'), 500, true)->getBody(), true);
+        $this->assertArrayHasKey('trace', $body);
+        $this->assertArrayHasKey('file', $body);
     }
 
     public function testWithErrorWithCustomCode(): void

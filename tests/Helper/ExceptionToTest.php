@@ -11,7 +11,7 @@ class ExceptionToTest extends TestCase
     public function testArrayReturnsExpectedKeys(): void
     {
         $exception = new RuntimeException('Test message', 456);
-        $result = ExceptionTo::array($exception);
+        $result = ExceptionTo::array($exception, isDevelopment: true);
 
         $this->assertIsArray($result);
         $this->assertArrayHasKey('name', $result);
@@ -32,7 +32,7 @@ class ExceptionToTest extends TestCase
     public function testArrayWithShortTraceReturnsShortTraceInsteadOfFullTrace(): void
     {
         $exception = new RuntimeException('Test message');
-        $result = ExceptionTo::arrayWithShortTrace($exception);
+        $result = ExceptionTo::arrayWithShortTrace($exception, isDevelopment: true);
 
         $this->assertIsArray($result);
         $this->assertArrayHasKey('name', $result);
@@ -45,5 +45,19 @@ class ExceptionToTest extends TestCase
 
         $this->assertIsArray($result['shortTrace']);
         $this->assertEquals($exception->getTrace()[0], $result['shortTrace']);
+    }
+
+    public function testByDefaultOnlyNameCodeAndMessage(): void
+    {
+        $exception = new RuntimeException('Test message', 7);
+
+        $this->assertSame(
+            ['name' => RuntimeException::class, 'code' => 7, 'message' => 'Test message'],
+            ExceptionTo::array($exception)
+        );
+        $this->assertSame(
+            ['name' => RuntimeException::class, 'code' => 7, 'message' => 'Test message'],
+            ExceptionTo::arrayWithShortTrace($exception)
+        );
     }
 }
