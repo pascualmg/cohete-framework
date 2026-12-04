@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- Tested support on PHP 8.4 and 8.5. The flake runs a matrix (8.2, 8.3, 8.4, 8.5) with `nix flake check`, and CI runs it.
+
 ## [0.2.0] - 2026-11-25
 
 ### Security
