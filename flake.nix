@@ -40,6 +40,7 @@
             composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader
           '';
           installPhase = "cp -r vendor $out";
+          dontFixup = true; # no patchShebangs: a fixed-output derivation cannot reference store paths
           outputHashMode = "recursive";
           outputHashAlgo = "sha256";
           outputHash = vendorHash;
