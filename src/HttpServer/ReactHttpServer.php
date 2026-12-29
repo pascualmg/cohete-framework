@@ -87,18 +87,18 @@ class ReactHttpServer
         return function (ServerRequestInterface $request, callable $next) use ($staticRoot) {
             $path = $request->getUri()->getPath();
             if (preg_match('/\.\w{2,5}$/', $path)) {
-                // Serve from in-memory cache if available
-                if (isset(self::$fileCache[$path])) {
-                    $cached = self::$fileCache[$path];
-                    return new Response(200, [
-                        'Content-Type' => $cached['mime'],
-                        'Cache-Control' => 'public, max-age=86400',
-                    ], $cached['content']);
-                }
-
                 $filePath = realpath($staticRoot . $path);
                 $rootPath = realpath($staticRoot);
-                if ($filePath !== false && $rootPath !== false && str_starts_with($filePath, $rootPath) && is_file($filePath)) {
+                if ($filePath !== false && $rootPath !== false && str_starts_with($filePath, rtrim($rootPath, '/') . '/') && is_file($filePath)) {
+                    // Keyed by the resolved file: one entry per file, however the URL is written
+                    if (isset(self::$fileCache[$filePath])) {
+                        $cached = self::$fileCache[$filePath];
+                        return new Response(200, [
+                            'Content-Type' => $cached['mime'],
+                            'Cache-Control' => 'public, max-age=86400',
+                        ], $cached['content']);
+                    }
+
                     $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
                     $mime = self::MIME_TYPES[$ext] ?? 'application/octet-stream';
                     $content = file_get_contents($filePath);
@@ -107,7 +107,7 @@ class ReactHttpServer
                     }
 
                     // Cache in memory for subsequent requests
-                    self::$fileCache[$path] = ['content' => $content, 'mime' => $mime];
+                    self::$fileCache[$filePath] = ['content' => $content, 'mime' => $mime];
 
                     return new Response(200, [
                         'Content-Type' => $mime,

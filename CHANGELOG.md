@@ -2,7 +2,16 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-29
+
+### Security
+- Static files: the in-memory cache keeps one entry per file, however the URL is written. Before, each spelling of
+  the same path took more memory. Upgrade if you pass `staticRoot`.
+- Static files: only what is inside `staticRoot` is served, not a sibling directory whose name starts the same.
+- Requires react/http 1.11.1 or later, which fixes CVE-2026-84997 (a malformed chunked body could freeze the server).
+
 ### Changed
+- `composer.lock` is now committed, so the checks always run against the same dependencies.
 - Tested support on PHP 8.4 and 8.5. The flake runs a matrix (8.2, 8.3, 8.4, 8.5) with `nix flake check`, and CI runs it.
 
 ## [0.2.0] - 2026-11-25
